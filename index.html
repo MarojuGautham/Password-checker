@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Password strength checker</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #eef2f7; color: #14233b;
+         max-width: 30rem; margin: 0 auto; padding: 3rem 1.25rem; line-height: 1.5; }
+  .row { display: flex; gap: .5rem; }
+  input, button { font: inherit; padding: .75rem; border: 1px solid #8793a8; border-radius: 6px; }
+  input { flex: 1; min-width: 0; }
+  .bar { height: 10px; background: #c5ccd8; margin: 1rem 0 .5rem; }
+  #fill { height: 100%; width: 0; transition: width .2s; }
+  #rating { font-size: 1.4rem; font-weight: 700; }
+</style>
+</head>
+<body>
+  <h1>Password strength checker</h1>
+  <label for="pw">Enter a password</label>
+  <div class="row">
+    <input id="pw" type="password" autocomplete="off">
+    <button id="show" type="button">Show</button>
+  </div>
+  <div class="bar"><div id="fill"></div></div>
+  <p id="rating" aria-live="polite"></p>
+  <ul id="tips"></ul>
+  <p>Your password is checked in your browser and is not sent or saved.
+     This is a learning project, so avoid typing a password you really use.</p>
+
+<script>
+const COMMON = new Set(["password", "123456", "123456789", "qwerty", "abc123", "password123"]);
+const LEVELS = { Weak: ["33%", "#c0342b"], Medium: ["66%", "#a86500"], Strong: ["100%", "#187a4b"] };
+
+function check(pw) {
+  const tips = [];
+  if ([...pw].length < 12) tips.push("Use at least 12 characters");
+  if (!/\p{Ll}/u.test(pw)) tips.push("Add a lowercase letter");
+  if (!/\p{Lu}/u.test(pw)) tips.push("Add an uppercase letter");
+  if (!/\p{Nd}/u.test(pw)) tips.push("Add a number");
+  if (!/[^\p{L}\p{N}]/u.test(pw)) tips.push("Add a symbol");
+
+  if (COMMON.has(pw.toLowerCase())) return ["Weak", ["This is a very common password", ...tips]];
+  if (tips.length === 0) return ["Strong", tips];
+  if ([...pw].length >= 8 && tips.length <= 2) return ["Medium", tips];
+  return ["Weak", tips];
+}
+
+const $ = id => document.getElementById(id);
+
+$("pw").addEventListener("input", () => {
+  const pw = $("pw").value;
+  const [rating, tips] = pw ? check(pw) : ["", []];
+  const [width, color] = LEVELS[rating] || ["0", ""];
+  $("rating").textContent = rating;
+  $("rating").style.color = color;
+  $("fill").style.width = width;
+  $("fill").style.background = color;
+  $("tips").replaceChildren(...tips.map(text => {
+    const li = document.createElement("li");
+    li.textContent = text;
+    return li;
+  }));
+});
+
+$("show").addEventListener("click", () => {
+  const hidden = $("pw").type === "password";
+  $("pw").type = hidden ? "text" : "password";
+  $("show").textContent = hidden ? "Hide" : "Show";
+});
+</script>
+</body>
+</html>
