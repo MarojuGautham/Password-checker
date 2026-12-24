@@ -5,32 +5,43 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Password strength checker</title>
 <style>
-  body { font-family: system-ui, sans-serif; background: #eef2f7; color: #14233b;
-         max-width: 30rem; margin: 0 auto; padding: 3rem 1.25rem; line-height: 1.5; }
-  .row { display: flex; gap: .5rem; }
-  input, button { font: inherit; padding: .75rem; border: 1px solid #8793a8; border-radius: 6px; }
-  input { flex: 1; min-width: 0; }
-  .bar { height: 10px; background: #c5ccd8; margin: 1rem 0 .5rem; }
-  #fill { height: 100%; width: 0; transition: width .2s; }
-  #rating { font-size: 1.4rem; font-weight: 700; }
+:root{--bg:#eceefe;--fg:#181a3a;--card:#fff;--soft:#f3f4fb;--line:#d5d8ea;--accent:#4f46e5;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1020;--fg:#eceeff;--card:#191c33;--soft:#22264180;--line:#363b60;--accent:#a5a0ff;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:1.25rem;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
+main{width:100%;max-width:27rem;background:var(--card);padding:2rem 1.5rem;border-radius:24px;box-shadow:0 20px 50px #1b1b5c22}
+h1{font-size:1.8rem;letter-spacing:-.03em;line-height:1.2;margin:0 0 1.5rem}
+.row{display:flex;gap:.25rem;background:var(--soft);border:2px solid var(--line);border-radius:14px;padding:.25rem;margin-top:.4rem}
+.row:focus-within{border-color:var(--accent)}
+input,button{font:inherit;border:0;background:none;color:var(--fg);padding:.7rem}
+input{flex:1;min-width:0}
+button{color:var(--accent);font-weight:600;cursor:pointer;border-radius:10px}
+.bar{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:1rem 0 .5rem}
+.bar i{height:8px;border-radius:9px;background:var(--line);transition:background .2s}
+#rating{font-weight:700;margin:0;min-height:1.5em}
+ul{list-style:none;padding:0;margin:.75rem 0;display:grid;gap:.4rem}
+li{background:var(--soft);border-radius:10px;padding:.5rem .75rem}
+li::before{content:"○";margin-right:.6rem}
+li.ok::before{content:"✓";color:var(--accent);font-weight:700}
+.note{font-size:.85rem;opacity:.75;margin-bottom:0}
 </style>
 </head>
 <body>
+<main>
   <h1>Password strength checker</h1>
   <label for="pw">Enter a password</label>
   <div class="row">
-    <input id="pw" type="password" autocomplete="off">
+    <input id="pw" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
     <button id="show" type="button">Show</button>
   </div>
-  <div class="bar"><div id="fill"></div></div>
+  <div class="bar"><i></i><i></i><i></i></div>
   <p id="rating" aria-live="polite"></p>
   <ul id="tips"></ul>
-  <p>Your password is checked in your browser and is not sent or saved.
-     This is a learning project, so avoid typing a password you really use.</p>
+  <p class="note">Your password is checked in your browser and is not sent or saved. This is a learning project, so avoid typing a password you really use.</p>
+</main>
 
 <script>
-const COMMON = new Set(["password", "123456", "123456789", "qwerty", "abc123", "password123"]);
-const LEVELS = { Weak: ["33%", "#c0342b"], Medium: ["66%", "#a86500"], Strong: ["100%", "#187a4b"] };
+const COMMON = new Set(["password","123456","123456789","qwerty","abc123","password123"]);
 
 function check(pw) {
   const tips = [];
@@ -47,21 +58,28 @@ function check(pw) {
 }
 
 const $ = id => document.getElementById(id);
+const RULES = ["Use at least 12 characters","Add a lowercase letter","Add an uppercase letter","Add a number","Add a symbol"];
+const LABELS = ["At least 12 characters","A lowercase letter","An uppercase letter","A number","A symbol"];
+const LEVELS = { Weak: [1, "#e5484d"], Medium: [2, "#d98200"], Strong: [3, "#18a058"] };
 
-$("pw").addEventListener("input", () => {
+function update() {
   const pw = $("pw").value;
-  const [rating, tips] = pw ? check(pw) : ["", []];
-  const [width, color] = LEVELS[rating] || ["0", ""];
-  $("rating").textContent = rating;
-  $("rating").style.color = color;
-  $("fill").style.width = width;
-  $("fill").style.background = color;
-  $("tips").replaceChildren(...tips.map(text => {
+  const [rating, tips] = pw ? check(pw) : ["", RULES];
+  const [count, color] = LEVELS[rating] || [0, ""];
+  const common = COMMON.has(pw.toLowerCase());
+  $("rating").textContent = common ? "Weak: this is a very common password" : rating;
+  document.querySelectorAll(".bar i").forEach((bar, i) => bar.style.background = i < count ? color : "");
+  $("tips").replaceChildren(...RULES.map((rule, i) => {
     const li = document.createElement("li");
-    li.textContent = text;
+    const done = !tips.includes(rule);
+    li.textContent = LABELS[i];
+    li.className = done ? "ok" : "";
+    li.setAttribute("aria-label", LABELS[i] + (done ? ", done" : ", missing"));
     return li;
   }));
-});
+}
+$("pw").addEventListener("input", update);
+update();
 
 $("show").addEventListener("click", () => {
   const hidden = $("pw").type === "password";
